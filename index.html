@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADAMZ STORE 8BP</title>
+<style>
+:root{--primary:#dc2626;--primary-dark:#991b1b;--accent-purple:#8b5cf6;--glow:rgba(139, 92, 246, 0.45);--white:#f8fafc;--black:#050505;--muted:#c5aab5}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,Arial,sans-serif}
+
+/* Background Galaksi Modern dengan Efek Bintang Hidup */
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 50%,#241044 0%,#0b0318 48%,#020006 100%);color:var(--white);display:flex;justify-content:center;align-items:center;padding:16px;overflow-x:hidden;position:relative;isolation:isolate}
+
+/* Canvas Animasi Bintang Galaksi */
+#galaxyCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* Loading Screen Awal Bertahap */
+#loaderOverlay{position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#05020a,#0f0418);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.5s ease,visibility 0.5s ease}
+#loaderOverlay.fade-out{opacity:0;visibility:hidden}
+.loader-logo-wrap{width:90px;height:90px;border-radius:50%;border:2px solid var(--accent-purple);box-shadow:0 0 25px rgba(139,92,246,0.8);background:#050505;display:flex;align-items:center;justify-content:center;margin-bottom:15px;animation:pulseLogo 1.5s infinite alternate}
+.loader-logo-wrap img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.loader-spinner{width:40px;height:40px;border:3px solid rgba(139,92,246,0.2);border-top:3px solid var(--accent-purple);border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:12px}
+.loader-text{font-size:12px;letter-spacing:3px;color:#d8b4fe;font-weight:800;text-shadow:0 0 10px rgba(139,92,246,0.5)}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@keyframes pulseLogo{0%{transform:scale(0.95);box-shadow:0 0 15px rgba(139,92,246,0.4)}100%{transform:scale(1.05);box-shadow:0 0 30px rgba(139,92,246,0.9)}}
+
+.container{width:100%;max-width:470px;position:relative;z-index:2;background:linear-gradient(145deg,rgba(22,10,35,.9),rgba(9,3,17,.95));backdrop-filter:blur(10px);border:1px solid rgba(139,92,246,.55);border-radius:26px;padding:24px;box-shadow:0 0 40px var(--glow),0 0 80px rgba(139,92,246,0.2);animation:rise .7s ease both}
+.container:before{content:"";position:absolute;inset:-1px;border-radius:26px;padding:1px;background:linear-gradient(135deg,var(--accent-purple),var(--primary),transparent 70%);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+@keyframes rise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+
+/* Logo Toko */
+.logo-container{width:100%;text-align:center;margin-bottom:12px}
+.store-logo{width:84px;height:84px;object-fit:cover;border-radius:50%;border:2px solid var(--accent-purple);box-shadow:0 0 22px rgba(139,92,246,0.7);background:#050505;display:inline-block}
+.logo-placeholder{width:84px;height:84px;border-radius:50%;border:2px dashed var(--accent-purple);display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);text-align:center;padding:5px;background:#050505}
+
+/* Nama Store */
+.brand{width:100%;text-align:center;margin-bottom:14px;font-weight:900;letter-spacing:2px;font-size:24px;line-height:1.3;background:linear-gradient(90deg,#fff,#d8b4fe,#fca5a5);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 25px rgba(139,92,246,0.5)}
+.brand span{display:block;font-size:11px;letter-spacing:5px;color:#f87171;margin-top:4px;font-weight:700}
+
+h1{text-align:center;font-size:18px;letter-spacing:2px;color:#e2e8f0;margin-bottom:6px;font-weight:800}
+.subtitle{text-align:center;color:var(--muted);font-size:11px;margin-bottom:18px;letter-spacing:0.5px}
+
+/* Step 1: Pemilihan Region Awal */
+.setup-screen{text-align:center;padding:10px 0}
+.setup-title{font-size:13px;color:#d8b4fe;font-weight:800;letter-spacing:1px;margin-bottom:12px}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.setup-btn{background:linear-gradient(145deg,#1b0d2b,#080312);border:1px solid rgba(139,92,246,.4);padding:16px 10px;border-radius:12px;color:#fff;font-weight:800;font-size:12px;cursor:pointer;transition:.2s;display:flex;flex-direction:column;align-items:center;gap:6px}
+.setup-btn:hover{border-color:var(--accent-purple);box-shadow:0 0 15px rgba(139,92,246,0.4);transform:translateY(-2px)}
+
+/* Info Bar Wilayah Aktif di dalam Store */
+.active-config-bar{display:flex;justify-content:space-between;align-items:center;background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.3);padding:8px 12px;border-radius:10px;font-size:11px;margin-bottom:16px;color:#d8b4fe}
+.change-config{background:transparent;border:0;color:#f87171;font-weight:bold;cursor:pointer;font-size:10px}
+
+.section-title{font-size:11px;letter-spacing:1.2px;margin:16px 0 8px;color:#d8b4fe;font-weight:bold}
+
+.mod-intro{text-align:center;margin:8px 0 18px;animation:rise .35s ease both}
+.game-image-row{display:flex;justify-content:center;align-items:flex-start;gap:20px;width:100%;max-width:330px;margin:0 auto 14px}
+.game-image-card{position:relative;flex:1;min-width:0;padding:5px;border:1px solid rgba(139,92,246,.65);border-radius:15px;background:rgba(15,5,28,.85);box-shadow:0 0 18px rgba(139,92,246,.28)}
+.mod-cover{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;margin:0;border-radius:10px;background:#050505}
+.coming-soon-badge{display:block;margin-top:6px;padding:6px 3px;border-radius:7px;text-align:center;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:10px;font-weight:900;letter-spacing:.6px;box-shadow:0 0 12px rgba(139,92,246,.4)}
+.game-image-card:first-child .buy-button{margin-top:10px;padding:11px 6px;font-size:12px;letter-spacing:.6px}
+.carrom-card{margin-left:2px;overflow:hidden;box-shadow:0 0 22px rgba(139,92,246,.42),inset 0 0 18px rgba(167,139,250,.16)}
+.carrom-card .mod-cover{filter:blur(3px) brightness(.58) saturate(.7);transform:scale(1.04)}
+.carrom-card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:15px;background:radial-gradient(circle,rgba(196,181,253,.28),rgba(139,92,246,.12) 48%,rgba(5,2,12,.48));box-shadow:inset 0 0 24px rgba(167,139,250,.35)}
+.carrom-card .coming-soon-badge{position:relative;z-index:1}
+@media(max-width:360px){.game-image-row{max-width:290px;gap:14px}.coming-soon-badge{font-size:9px}}
+
+#osSelection{display:none;animation:rise .3s ease both}
+.os-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}
+.os-btn{background:linear-gradient(145deg,#1b0d2b,#080312);border:1px solid rgba(139,92,246,.5);padding:16px 10px;border-radius:14px;color:#fff;font-weight:800;font-size:13px;cursor:pointer;transition:.2s;display:flex;flex-direction:column;align-items:center;gap:8px}
+.os-btn:hover{border-color:var(--accent-purple);box-shadow:0 0 18px rgba(139,92,246,0.5);transform:translateY(-2px)}
+.os-icon{width:42px;height:42px;object-fit:contain;border-radius:10px;background:#050505;padding:4px;border:1px solid rgba(139,92,246,.5);box-shadow:0 0 10px rgba(139,92,246,0.3)}
+
+#store{animation:rise .3s ease both}
+.engine-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.engine-option{position:relative}.engine-option input{position:absolute;opacity:0}
+
+/* Styling Tombol Menu dengan Logo File Bulat di Atas */
+.engine-option label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px 6px;background:linear-gradient(145deg,#1b0d2b,#080312);border:1px solid #482270;border-radius:12px;cursor:pointer;font-weight:800;font-size:11px;min-height:96px;transition:.22s;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.engine-option label:hover{transform:translateY(-1px);border-color:var(--accent-purple);box-shadow:0 0 12px rgba(139,92,246,0.4)}
+.engine-option input:checked+label{border:1px solid #a78bfa;background:linear-gradient(135deg,rgba(139,92,246,.35),rgba(220,38,38,.2));box-shadow:0 0 20px rgba(139,92,246,0.6);color:#fff}
+.engine-option:nth-child(odd):last-child {grid-column: 1 / -1;}
+
+.mod-icon{width:58px;height:58px;flex:0 0 58px;border-radius:13px;object-fit:contain;padding:3px;border:1px solid rgba(139,92,246,.72);background:#050505;box-shadow:0 0 13px rgba(139,92,246,.28);transition:transform .22s ease,box-shadow .22s ease}
+.engine-option label:hover .mod-icon{transform:scale(1.06);box-shadow:0 0 18px rgba(139,92,246,.48)}
+.engine-option input:checked+label .mod-icon{border-color:#c4b5fd;box-shadow:0 0 18px rgba(167,139,250,.65)}
+
+#plansPanel{display:none;margin-top:16px;animation:rise .3s ease both}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plans.single-plan{grid-template-columns:1fr; max-width:220px; margin:0 auto}
+.plan{position:relative}.plan input{position:absolute;opacity:0}
+.plan label{display:block;padding:12px 6px;text-align:center;background:#12071d;border:1px solid #3b185e;border-radius:10px;cursor:pointer;min-height:82px;transition:.2s}
+.plan label:hover{border-color:var(--accent-purple);transform:translateY(-1px)}
+.plan input:checked+label{border:1px solid #a78bfa;background:linear-gradient(140deg,rgba(139,92,246,.3),rgba(220,38,38,.15));box-shadow:0 0 16px rgba(139,92,246,0.5)}
+.plan-name{display:block;font-weight:bold;font-size:12px;margin-bottom:6px}
+.price-container { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.price-idr{display:block;color:#fca5a5;font-weight:800;font-size:12px}
+.price-usdt{display:block;color:#f87171;font-weight:800;font-size:12px} 
+
+/* EFEK ANIMASI BERGERAK PADA TOMBOL BELI */
+.buy-button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:linear-gradient(100deg,#8b5cf6,#dc2626,#a78bfa);color:#fff;font-size:14px;letter-spacing:1px;font-weight:900;cursor:pointer;box-shadow:0 4px 20px rgba(139,92,246,.4);transition:transform 0.2s, filter 0.2s;animation:pulseGlow 1.8s infinite, buttonBounce 2.5s infinite}
+@keyframes pulseGlow{0%{box-shadow:0 0 12px rgba(139,92,246,.3)}50%{box-shadow:0 0 28px rgba(167,139,250,.8), 0 0 10px rgba(220,38,38,.6)}100%{box-shadow:0 0 12px rgba(139,92,246,.3)}}
+@keyframes buttonBounce{0%, 100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.buy-button:hover{filter:brightness(1.2);transform:scale(1.02) translateY(-2px)}
+
+.footer{text-align:center;font-size:10px;letter-spacing:2px;color:#8a707a;margin-top:18px}
+
+.payment{display:none;margin-top:20px;padding-top:18px;border-top:1px solid #3b185e;text-align:center;animation:rise .35s ease both}
+.payment h2{color:#d8b4fe;font-size:18px;letter-spacing:1px;margin-bottom:8px}
+.payment-info{color:#fecaca;font-size:12px;line-height:1.8;margin-bottom:12px}
+.timer-box{border:1px solid rgba(139,92,246,.4);background:rgba(139,92,246,.08);border-radius:10px;padding:9px;margin:10px 0;color:#d8b4fe;font-size:11px}
+#countdown{font-size:20px;font-weight:900;letter-spacing:2px;display:block;margin-top:4px;color:#fff}
+
+.qris-image, .binance-image{display:block;width:100%;max-width:200px;height:auto;margin:12px auto;padding:6px;background:white;border-radius:8px;box-shadow:0 0 15px rgba(139,92,246,0.3);object-fit:contain}
+
+/* Dinamis Metode Pembayaran Grid */
+.payment-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:14px 0}
+.method-button{padding:10px 4px;border:1px solid #482270;border-radius:9px;background:#12071d;color:#e2e8f0;font-weight:900;font-size:10px;cursor:pointer}
+.method-button.active{border-color:var(--accent-purple);background:linear-gradient(135deg,rgba(139,92,246,.4),rgba(220,38,38,.25));box-shadow:0 0 12px rgba(139,92,246,0.4)}
+
+.method-panel{display:none;padding:12px 8px;border:1px solid #3b185e;border-radius:10px;background:rgba(18,7,29,.7)}
+.method-panel.active{display:block}
+.method-detail{font-size:13px;line-height:1.8;color:#e2e8f0;margin:8px 0}
+.download-button{display:inline-block;text-decoration:none;margin:6px auto 4px;padding:10px 14px;border-radius:9px;background:linear-gradient(100deg,#8b5cf6,#dc2626);color:white;font-size:11px;font-weight:900}
+.copy-button{padding:8px 10px;border:1px solid var(--accent-purple);border-radius:7px;background:transparent;color:#d8b4fe;font-weight:bold;cursor:pointer;font-size:10px}
+.notice{color:#cbd5e1;font-size:11px;line-height:1.6;margin-top:10px}
+.notice strong{color:#d8b4fe}
+.admin-buttons{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.paid-button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:linear-gradient(100deg,#8b5cf6,#dc2626);color:#fff;font-size:12px;font-weight:900;letter-spacing:.5px;cursor:pointer;box-shadow:0 0 16px rgba(139,92,246,.35);animation:pulseGlow 1.8s infinite}
+.paid-button:hover{filter:brightness(1.15);transform:scale(1.02)}
+.admin-button{display:block;text-decoration:none;padding:12px 6px;border-radius:10px;color:white;font-weight:800;font-size:11px;transition:.2s}
+.admin-button:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.wa{background:linear-gradient(110deg,#047857,#059669)}.tg{background:linear-gradient(110deg,#1d4ed8,#2563eb)}
+.back-button{margin-top:12px;padding:11px;width:100%;background:transparent;border:1px solid #482270;color:#e2e8f0;border-radius:9px;cursor:pointer}
+
+.feature-button{width:100%;margin-top:6px;padding:9px 4px;border:1px solid rgba(139,92,246,.5);border-radius:9px;background:linear-gradient(110deg,rgba(139,92,246,.2),rgba(220,38,38,.15));color:#fecaca;font-size:10px;font-weight:900;letter-spacing:.4px;cursor:pointer;transition:.2s}
+.feature-button:hover{transform:translateY(-1px);filter:brightness(1.2);border-color:var(--accent-purple);box-shadow:0 0 10px rgba(139,92,246,0.4)}
+.feature-modal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,0,0,.82);backdrop-filter:blur(8px);padding:16px;align-items:center;justify-content:center}
+.feature-modal.show{display:flex}
+.feature-card{width:100%;max-width:410px;max-height:85vh;overflow:auto;border:1px solid rgba(139,92,246,.6);border-radius:18px;padding:18px;background:linear-gradient(145deg,#1b0d2b,#080312);box-shadow:0 0 30px rgba(139,92,246,0.4);animation:rise .25s ease both}
+.feature-card h2{text-align:center;font-size:18px;letter-spacing:1px;margin-bottom:5px;background:linear-gradient(90deg,#d8b4fe,#fca5a5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.feature-caption{text-align:center;color:var(--muted);font-size:10px;margin-bottom:14px}
+
+.feature-video-box{width:100%;max-height:200px;overflow:hidden;border-radius:9px;border:1px solid rgba(139,92,246,.4);margin-bottom:12px;background:#050505;display:flex;align-items:center;justify-content:center}
+.feature-video-box video{width:100%;height:auto;max-height:200px;object-fit:cover;display:block}
+.feature-video-placeholder{font-size:11px;color:#c5aab5;padding:14px;text-align:center}
+
+.feature-group{margin-top:14px;padding:11px;border:1px solid #3b185e;border-radius:10px;background:rgba(255,255,255,.02)}
+.feature-group h3{font-size:11px;color:#d8b4fe;letter-spacing:1px;margin-bottom:8px}
+.feature-list{list-style:none;display:grid;gap:6px}
+.feature-list li{font-size:11px;line-height:1.4;color:#e2e8f0;padding-left:18px;position:relative}
+.feature-list li:before{content:'✦';position:absolute;left:0;color:#a78bfa}
+.feature-close{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:linear-gradient(100deg,#8b5cf6,#dc2626);color:white;font-weight:900;cursor:pointer}
+
+/* Live Purchase Toast Styling di ATAS */
+.toast-container{position:fixed;top:20px;left:20px;z-index:9998;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.purchase-toast{background:rgba(18, 7, 29, 0.95);border:1px solid rgba(139,92,246,0.7);box-shadow:0 0 18px rgba(139,92,246,0.3);border-radius:11px;padding:9px 12px;display:flex;align-items:center;gap:10px;max-width:280px;transform:translateY(-120%);transition:transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);pointer-events:auto}
+.purchase-toast.show{transform:translateY(0)}
+.toast-icon{font-size:18px}
+.toast-content{font-size:10px;line-height:1.3;color:#e2e8f0}
+.toast-content strong{color:#d8b4fe;display:block;font-size:11px}
+
+@media(max-width:360px){.container{padding:14px}.brand{font-size:20px}.engine-option label{font-size:11px}}
+
+.payment-note{margin:14px 0 8px;padding:11px 12px;border:1px solid rgba(167,139,250,.55);border-left:3px solid #a855f7;border-radius:10px;background:linear-gradient(110deg,rgba(88,28,135,.20),rgba(15,10,28,.72));color:#e9ddff;font-size:11px;line-height:1.65;box-shadow:0 0 13px rgba(139,92,246,.12)}
+.payment-note strong{color:#c4b5fd}.payment-note b{color:#f0abfc}
+
+/* === SANSXD STORM BACKGROUND === */
+#stormBackground{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,rgba(124,58,237,.18),transparent 54%)}
+#stormBackground:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 15% 8%,rgba(168,85,247,.12),transparent 28%),radial-gradient(ellipse at 88% 14%,rgba(124,58,237,.14),transparent 30%);animation:stormAmbient 9s ease-in-out infinite alternate}
+.lightning-zone{position:absolute;inset:0 0 auto;height:43vh;min-height:220px;overflow:hidden}
+.lightning-bolt{position:absolute;top:-8px;width:clamp(90px,18vw,190px);height:clamp(150px,31vh,310px);opacity:0;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #c084fc) drop-shadow(0 0 26px #9333ea);transform:translateY(-8px) scale(.96);transition:opacity .28s ease,transform .7s ease}
+.lightning-bolt svg{width:100%;height:100%;overflow:visible}
+.lightning-bolt path{fill:none;stroke:#e9d5ff;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420}
+.lightning-bolt.active{opacity:.95;transform:translateY(0) scale(1);animation:boltFlicker 1.25s ease-out both}
+.lightning-bolt.active path{animation:drawLightning .48s ease-out forwards}
+.lightning-bolt .branch{stroke:#c084fc;stroke-width:1.5}
+.cloud-layer{position:absolute;left:-35%;width:170%;height:190px;bottom:-75px;opacity:.6;filter:blur(20px);background:radial-gradient(ellipse at 10% 65%,rgba(91,33,182,.8) 0 12%,transparent 32%),radial-gradient(ellipse at 28% 55%,rgba(126,34,206,.72) 0 15%,transparent 36%),radial-gradient(ellipse at 50% 70%,rgba(76,29,149,.85) 0 17%,transparent 39%),radial-gradient(ellipse at 72% 52%,rgba(147,51,234,.68) 0 14%,transparent 34%),radial-gradient(ellipse at 91% 68%,rgba(91,33,182,.8) 0 13%,transparent 32%);will-change:transform}
+.cloud-layer.cloud-back{bottom:-95px;opacity:.36;filter:blur(28px);animation:cloudDrift 58s linear infinite}
+.cloud-layer.cloud-front{bottom:-125px;height:220px;opacity:.52;filter:blur(18px);animation:cloudDriftReverse 39s linear infinite}
+.storm-haze{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(4,0,12,.02) 0%,transparent 48%,rgba(91,33,182,.08) 82%,rgba(124,58,237,.16) 100%)}
+@keyframes drawLightning{to{stroke-dashoffset:0}}
+@keyframes boltFlicker{0%{opacity:0}12%{opacity:1}20%{opacity:.25}29%{opacity:.95}38%{opacity:.12}48%{opacity:.8}100%{opacity:0}}
+@keyframes cloudDrift{from{transform:translateX(-5%)}to{transform:translateX(5%)}}
+@keyframes cloudDriftReverse{from{transform:translateX(5%)}to{transform:translateX(-5%)}}
+@keyframes stormAmbient{from{opacity:.45}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cloud-layer,#stormBackground:before{animation:none!important}.lightning-bolt{display:none}}
+</style>
+
+<style id="language-switch-style">
+.language-switch{position:fixed;top:12px;right:12px;z-index:99999;display:flex;gap:4px;padding:4px;border:1px solid rgba(192,132,252,.75);border-radius:999px;background:rgba(12,7,24,.88);box-shadow:0 0 16px rgba(168,85,247,.45);backdrop-filter:blur(10px)}
+.language-switch button{border:0;border-radius:999px;padding:7px 11px;background:transparent;color:#d8b4fe;font-size:11px;font-weight:800;letter-spacing:.4px;cursor:pointer}
+.language-switch button.active{background:linear-gradient(135deg,#7e22ce,#c026d3);color:#fff;box-shadow:0 0 10px rgba(192,132,252,.6)}
+@media(max-width:480px){.language-switch{top:8px;right:8px}.language-switch button{padding:6px 9px}}
+</style>
+</head>
+<body>
+<div class="language-switch" role="group" aria-label="Choose language">
+  <button type="button" id="langID" class="active">ID</button>
+  <button type="button" id="langEN">EN</button>
+</div>
+
+<div id="stormBackground" aria-hidden="true">
+  <div class="lightning-zone" id="lightningZone"></div>
+  <div class="storm-haze"></div>
+  <div class="cloud-layer cloud-back"></div>
+  <div class="cloud-layer cloud-front"></div>
+</div>
+
+<canvas id="galaxyCanvas"></canvas>
+
+<div id="loaderOverlay">
+  <div class="loader-logo-wrap">
+    <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+  </div>
+  <div class="loader-spinner"></div>
+  <div class="loader-text" data-i18n="loading">MEMUAT ADAMZ STORE 8BP...</div>
+</div>
+
+<div class="container">
+  <div class="logo-container">
+    <img id="storeLogo" src="logo.png" class="store-logo" alt="Logo ADAMZ STORE" onerror="this.style.display='none'; document.getElementById('logoPlaceholder').style.display='inline-flex';">
+    <div id="logoPlaceholder" class="logo-placeholder" style="display:none;">Logo</div>
+  </div>
+
+  <div class="brand">ADAMZ STORE <span>8 BALL POOL</span></div>
+
+  <div id="stepRegion" class="setup-screen">
+    <p class="setup-title" data-i18n="selectRegion">PILIH REGION / WILAYAH</p>
+    <div class="setup-grid">
+      <button class="setup-btn" onclick="selectRegion('IDR')">
+        <span style="font-size:24px">🇮🇩</span>
+        <span data-i18n="indonesiaRegion">INDONESIA (IDR Rp)</span>
+      </button>
+      <button class="setup-btn" onclick="selectRegion('USDT')">
+        <span style="font-size:24px">🌐</span>
+        <span data-i18n="globalRegion">GLOBAL (USDT $)</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="mainStoreContent" style="display:none;">
+    
+    <div class="active-config-bar">
+      <div>🌍 <span data-i18n="activeRegion">Region</span>: <span id="activeRegionName">INDONESIA (IDR)</span></div>
+      <button class="change-config" onclick="resetRegion()" data-i18n="changeBtn">Ubah</button>
+    </div>
+
+    <h1 data-i18n="storeHeading">MOD STORE 8 BALL POOL</h1>
+    <p class="subtitle" data-i18n="subtitleChoose">PILIH MOD YANG ANDA MAU BELI</p>
+
+    <div class="mod-intro" id="modIntro">
+      <div class="game-image-row">
+        <div class="game-image-card">
+          <img class="mod-cover" src="8bp.png" alt="8 Ball Pool" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22><rect width=%22100%22 height=%22100%22 fill=%22%2312071d%22/><text x=%2250%%22 y=%2250%%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23a78bfa%22 font-size=%2212%22>8BP.PNG</text></svg>';">
+          <button class="buy-button" onclick="showOsSelection()" data-i18n="buyModBtn">BELI MOD</button>
+        </div>
+        <div class="game-image-card carrom-card">
+          <img class="mod-cover" src="carrom.png" alt="Carrom Pool" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22><rect width=%22100%22 height=%22100%22 fill=%22%2312071d%22/><text x=%2250%%22 y=%2250%%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23a78bfa%22 font-size=%2212%22>CARROM.PNG</text></svg>';">
+          <span class="coming-soon-badge" data-i18n="comingSoon">COMING SOON</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pilihan Sistem Operasi (Android / iOS) Menggunakan Logo -->
+    <div id="osSelection" style="display:none;">
+      <p class="section-title" data-i18n="selectOS">PILIH SISTEM OPERASI</p>
+      <div class="os-grid">
+        <button class="os-btn" onclick="selectOS('ANDROID')">
+          <img src="android-logo.png" class="os-icon" alt="Android" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22><text x=%2250%%22 y=%2250%%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23a78bfa%22 font-size=%2212%22 font-weight=%22bold%22>DROID</text></svg>';">
+          <span>ANDROID</span>
+        </button>
+        <button class="os-btn" onclick="selectOS('IOS')">
+          <img src="ios-logo.png" class="os-icon" alt="iOS" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22><text x=%2250%%22 y=%2250%%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23a78bfa%22 font-size=%2212%22 font-weight=%22bold%22>IOS</text></svg>';">
+          <span>IOS (IPHONE)</span>
+        </button>
+      </div>
+      <button class="back-button" onclick="backToMainIntro()" data-i18n="backBtn">KEMBALI</button>
+    </div>
+
+    <div id="store" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <p class="section-title" id="storeSectionTitle" style="margin:0;">PILIH MOD ANDROID</p>
+        <button class="change-config" onclick="backToOsSelection()" data-i18n="changeOsBtn">← Ganti OS</button>
+      </div>
+      
+      <div class="engine-options" id="engineOptionsContainer">
+        <!-- Konten Engine Android / iOS dimuat dinamis oleh JS -->
+      </div>
+
+      <div id="plansPanel">
+        <p class="section-title" data-i18n="chooseDuration">02 / PILIH DURASI</p>
+        
+        <!-- Ninja Engine Plans -->
+        <div id="ninjaPlans" class="plans" style="display:none">
+          <div class="plan"><input type="radio" name="plan" id="ninja7" value="7 DAY" data-price="65000" data-usdt="4.60"><label for="ninja7"><span class="plan-name">7 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp65.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="ninja15" value="15 DAY" data-price="100000" data-usdt="6.50"><label for="ninja15"><span class="plan-name">15 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp100.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="ninja30" value="30 DAY" data-price="130000" data-usdt="9.10"><label for="ninja30"><span class="plan-name">30 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp130.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="ninjaPerm" value="PERMANENT" data-price="200000" data-usdt="15.00"><label for="ninjaPerm"><span class="plan-name" data-i18n="permanent">PERMANENT</span><div class="price-container"><span class="price-idr dynamic-price">Rp200.000</span></div></label></div>
+        </div>
+
+        <!-- Samurai Engine Plans -->
+        <div id="samuraiPlans" class="plans" style="display:none">
+          <div class="plan"><input type="radio" name="plan" id="samurai7" value="7 DAY" data-price="65000" data-usdt="6.00"><label for="samurai7"><span class="plan-name">7 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp65.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="samurai15" value="15 DAY" data-price="100000" data-usdt="9.00"><label for="samurai15"><span class="plan-name">15 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp100.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="samurai30" value="30 DAY" data-price="130000" data-usdt="11.50"><label for="samurai30"><span class="plan-name">30 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp130.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="samuraiPerm" value="PERMANENT" data-price="200000" data-usdt="20.00"><label for="samuraiPerm"><span class="plan-name" data-i18n="permanent">PERMANENT</span><div class="price-container"><span class="price-idr dynamic-price">Rp200.000</span></div></label></div>
+        </div>
+
+        <!-- Bolt Client Plans -->
+        <div id="boltPlans" class="plans" style="display:none">
+          <div class="plan"><input type="radio" name="plan" id="bolt7" value="7 DAY" data-price="65000" data-usdt="6.00"><label for="bolt7"><span class="plan-name">7 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp65.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="bolt15" value="15 DAY" data-price="100000" data-usdt="9.00"><label for="bolt15"><span class="plan-name">15 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp100.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="bolt30" value="30 DAY" data-price="130000" data-usdt="11.50"><label for="bolt30"><span class="plan-name">30 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp130.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="boltPerm" value="PERMANENT" data-price="200000" data-usdt="20.00"><label for="boltPerm"><span class="plan-name" data-i18n="permanent">PERMANENT</span><div class="price-container"><span class="price-idr dynamic-price">Rp200.000</span></div></label></div>
+        </div>
+
+        <!-- Nova Enggine Plans -->
+        <div id="novaPlans" class="plans" style="display:none">
+          <div class="plan"><input type="radio" name="plan" id="nova7" value="7 DAY" data-price="65000" data-usdt="6.00"><label for="nova7"><span class="plan-name">7 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp65.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="nova15" value="15 DAY" data-price="100000" data-usdt="9.00"><label for="nova15"><span class="plan-name">15 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp100.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="nova30" value="30 DAY" data-price="130000" data-usdt="11.50"><label for="nova30"><span class="plan-name">30 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp130.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="novaPerm" value="PERMANENT" data-price="200000" data-usdt="20.00"><label for="novaPerm"><span class="plan-name" data-i18n="permanent">PERMANENT</span><div class="price-container"><span class="price-idr dynamic-price">Rp200.000</span></div></label></div>
+        </div>
+
+        <!-- Kuro Panel Plans -->
+        <div id="kuroPlans" class="plans" style="display:none">
+          <div class="plan"><input type="radio" name="plan" id="kuro7" value="7 DAY" data-price="50000" data-usdt="5.00"><label for="kuro7"><span class="plan-name">7 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp50.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="kuro15" value="15 DAY" data-price="85000" data-usdt="8.00"><label for="kuro15"><span class="plan-name">15 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp85.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="kuro30" value="30 DAY" data-price="120000" data-usdt="10.50"><label for="kuro30"><span class="plan-name">30 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp120.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="kuroPerm" value="PERMANENT" data-price="180000" data-usdt="18.00"><label for="kuroPerm"><span class="plan-name" data-i18n="permanent">PERMANENT</span><div class="price-container"><span class="price-idr dynamic-price">Rp180.000</span></div></label></div>
+        </div>
+
+        <!-- Snake Enggine Plans -->
+        <div id="snakePlans" class="plans" style="display:none">
+          <div class="plan"><input type="radio" name="plan" id="snake7" value="7 DAY" data-price="65000" data-usdt="6.00"><label for="snake7"><span class="plan-name">7 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp65.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="snake15" value="15 DAY" data-price="100000" data-usdt="9.00"><label for="snake15"><span class="plan-name">15 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp100.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="snake30" value="30 DAY" data-price="130000" data-usdt="11.50"><label for="snake30"><span class="plan-name">30 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp130.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="snakePerm" value="PERMANENT" data-price="200000" data-usdt="20.00"><label for="snakePerm"><span class="plan-name" data-i18n="permanent">PERMANENT</span><div class="price-container"><span class="price-idr dynamic-price">Rp200.000</span></div></label></div>
+        </div>
+
+        <!-- MR IOS Nhat Plans (Lifetime Only - 300K / 35$) -->
+        <div id="mriosPlans" class="plans single-plan" style="display:none">
+          <div class="plan"><input type="radio" name="plan" id="mriosPerm" value="LIFETIME" data-price="300000" data-usdt="35.00" checked><label for="mriosPerm"><span class="plan-name" data-i18n="lifetime">LIFETIME</span><div class="price-container"><span class="price-idr dynamic-price">Rp300.000</span></div></label></div>
+        </div>
+
+        <!-- ZF IOS Plans (Lifetime Only - 300K / 35$) -->
+        <div id="zfiosPlans" class="plans single-plan" style="display:none">
+          <div class="plan"><input type="radio" name="plan" id="zfiosPerm" value="LIFETIME" data-price="300000" data-usdt="35.00" checked><label for="zfiosPerm"><span class="plan-name" data-i18n="lifetime">LIFETIME</span><div class="price-container"><span class="price-idr dynamic-price">Rp300.000</span></div></label></div>
+        </div>
+
+        <button class="buy-button" onclick="buyProduct()" data-i18n="buyNowBtn">BELI SEKARANG ↗</button>
+      </div>
+    </div>
+
+    <div class="payment" id="payment">
+      <h2 data-i18n="paymentTitle">PILIH METODE PEMBAYARAN</h2>
+      <div class="payment-info"><div><span data-i18n="engineLabel">Engine</span>: <b id="selectedProduct"></b></div><div><span data-i18n="durationLabel">Durasi</span>: <b id="selectedPlan"></b></div><div><span data-i18n="totalLabel">Total</span>: <b id="selectedPrice"></b></div></div>
+      
+      <div class="payment-methods" id="paymentMethodsContainer" role="group"></div>
+
+      <div class="timer-box" id="timerBox"><span data-i18n="timerText">Selesaikan pembayaran dalam</span> <span id="countdown">05:00</span></div>
+      
+      <div id="qrisPanel" class="method-panel">
+        <h3 data-i18n="qrisTitle">PEMBAYARAN QRIS</h3>
+        <img id="qrisImage" class="qris-image" src="qris.png" alt="QRIS pembayaran" onerror="this.style.display='none'; document.getElementById('qrisMessage').style.display='block';">
+        <p id="qrisMessage" class="notice" style="display:none;">File <strong>qris.png</strong> <span data-i18n="notFound">tidak ditemukan.</span></p>
+        <a id="downloadQris" class="download-button" href="qris.png" download="qris.png"><span data-i18n="downloadQris">⬇ UNDUH QRIS</span></a>
+      </div>
+
+      <div id="danaPanel" class="method-panel">
+        <h3 data-i18n="danaTitle">PEMBAYARAN DANA</h3>
+        <div class="method-detail"><span data-i18n="danaNo">Nomor DANA</span>: <strong>085150944003</strong><br><span data-i18n="receiver">Nama penerima</span>: <strong>DIAS</strong></div>
+        <button class="copy-button" onclick="copyText('085150944003')" data-i18n="copyDana">SALIN NOMOR DANA</button>
+      </div>
+
+      <div id="mandiriPanel" class="method-panel">
+        <h3 data-i18n="mandiriTitle">PEMBAYARAN BANK MANDIRI</h3>
+        <div class="method-detail"><span data-i18n="accNo">No. Rekening</span>: <strong>1730020880382</strong><br><span data-i18n="receiver">Nama penerima</span>: <strong>DIAS</strong></div>
+        <button class="copy-button" onclick="copyText('1730020880382')" data-i18n="copyMandiri">SALIN NOMOR REKENING</button>
+      </div>
+
+      <div id="binancePanel" class="method-panel">
+        <h3 data-i18n="binanceTitle">PEMBAYARAN BINANCE PAY</h3>
+        <img id="binanceImage" class="binance-image" src="binance.png" alt="Binance QR" onerror="this.style.display='none'; document.getElementById('binanceMessage').style.display='block';">
+        <p id="binanceMessage" class="notice" style="display:none;">File <strong>binance.png</strong> <span data-i18n="notFound">tidak ditemukan.</span></p>
+        <div class="method-detail">Binance ID: <strong>1291117845</strong></div>
+        <button class="copy-button" onclick="copyText('1291117845')" data-i18n="copyBinance">SALIN BINANCE ID</button>
+      </div>
+
+      <div id="expiredMessage" class="notice" style="display:none;color:#fca5a5"><strong data-i18n="timeOut">WAKTU HABIS.</strong> <span data-i18n="sessionEnded">Sesi pembayaran berakhir.</span></div>
+      
+      <div class="payment-note"><strong data-i18n="noteTitle">Note :</strong> <span data-i18n="noteDesc">Jika sudah membayar silahkan klik</span> <b><span data-i18n="paidBtnText">SAYA SUDAH MEMBAYAR</span></b> <span data-i18n="noteDesc2">lalu pilih salah satu admin WA / TG</span></div>
+      <button type="button" class="paid-button" id="paidButton" onclick="showAdminButtons()" data-i18n="paidBtnText">SAYA SUDAH MEMBAYAR</button>
+      <div class="admin-buttons" id="adminButtons">
+        <a class="admin-button wa" id="waLink" href="#" target="_blank" rel="noopener">WHATSAPP ADMIN</a>
+        <a class="admin-button tg" id="tgLink" href="#" target="_blank" rel="noopener">TELEGRAM ADMIN</a>
+      </div>
+      
+      <button class="back-button" onclick="backToStore()" data-i18n="backToStore">KEMBALI KE TOKO</button>
+    </div>
+  </div>
+  
+  <p class="footer">ADAMZ STORE • 8BP <strong style="color: #a78bfa;" data-i18n="trusted">(100% TERPERCAYA)</strong></p>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="feature-modal" id="featureModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeFeatures()">
+  <div class="feature-card">
+    <h2 id="featureTitle" data-i18n="modFeatures">FITUR MOD</h2>
+    <p class="feature-caption" id="featureCaption" data-i18n="videoCaption">Video preview & detail fitur</p>
+    
+    <div class="feature-video-box" id="featureVideoBox">
+      <video id="featureVideo" controls autoplay loop muted playsinline>
+        <source id="videoSource" src="" type="video/mp4">
+      </video>
+    </div>
+    <div id="videoPlaceholder" class="feature-video-placeholder" style="display:none;"><span data-i18n="videoNotice">🎥 Tambahkan file video berformat `.mp4` dengan nama</span> <strong id="videoFileName"></strong> <span data-i18n="videoNotice2">di folder web Anda.</span></div>
+
+    <div id="featureContent"></div>
+    <button type="button" class="feature-close" onclick="closeFeatures()" data-i18n="closeBtn">TUTUP ✕</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('galaxyCanvas');
+const ctx = canvas.getContext('2d');
+let stars = [];
+const numStars = 120;
+function resizeCanvas(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+for(let i=0; i<numStars; i++){
+  stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, radius: Math.random() * 1.5, alpha: Math.random(), speed: Math.random() * 0.02 + 0.005 });
+}
+function animateGalaxy(){
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  stars.forEach(star => {
+    star.alpha += star.speed;
+    if(star.alpha > 1 || star.alpha < 0.2) star.speed = -star.speed;
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(216, 180, 254, ${star.alpha})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(animateGalaxy);
+}
+animateGalaxy();
+
+let currentRegion = 'IDR';
+let currentOS = 'ANDROID';
+let currentLang = 'id';
+
+const translations = {
+  id: {
+    loading: "MEMUAT ADAMZ STORE 8BP...",
+    selectRegion: "PILIH REGION / WILAYAH",
+    indonesiaRegion: "INDONESIA (IDR Rp)",
+    globalRegion: "GLOBAL (USDT $)",
+    activeRegion: "Region",
+    changeBtn: "Ubah",
+    storeHeading: "MOD STORE 8 BALL POOL",
+    subtitleChoose: "PILIH MOD YANG ANDA MAU BELI",
+    buyModBtn: "BELI MOD",
+    comingSoon: "COMING SOON",
+    selectOS: "PILIH SISTEM OPERASI",
+    backBtn: "KEMBALI",
+    changeOsBtn: "← Ganti OS",
+    chooseDuration: "02 / PILIH DURASI",
+    permanent: "PERMANENT",
+    lifetime: "LIFETIME",
+    buyNowBtn: "BELI SEKARANG ↗",
+    paymentTitle: "PILIH METODE PEMBAYARAN",
+    engineLabel: "Engine",
+    durationLabel: "Durasi",
+    totalLabel: "Total",
+    timerText: "Selesaikan pembayaran dalam",
+    qrisTitle: "PEMBAYARAN QRIS",
+    notFound: "tidak ditemukan.",
+    downloadQris: "⬇ UNDUH QRIS",
+    danaTitle: "PEMBAYARAN DANA",
+    danaNo: "Nomor DANA",
+    receiver: "Nama penerima",
+    copyDana: "SALIN NOMOR DANA",
+    mandiriTitle: "PEMBAYARAN BANK MANDIRI",
+    accNo: "No. Rekening",
+    copyMandiri: "SALIN NOMOR REKENING",
+    binanceTitle: "PEMBAYARAN BINANCE PAY",
+    copyBinance: "SALIN BINANCE ID",
+    timeOut: "WAKTU HABIS.",
+    sessionEnded: "Sesi pembayaran berakhir.",
+    noteTitle: "Note :",
+    noteDesc: "Jika sudah membayar silahkan klik",
+    paidBtnText: "SAYA SUDAH MEMBAYAR",
+    noteDesc2: "lalu pilih salah satu admin WA / TG",
+    backToStore: "KEMBALI KE TOKO",
+    trusted: "(100% TERPERCAYA)",
+    modFeatures: "FITUR MOD",
+    videoCaption: "Video preview & detail fitur",
+    videoNotice: "🎥 Tambahkan file video berformat `.mp4` dengan nama",
+    videoNotice2: "di folder web Anda.",
+    closeBtn: "TUTUP ✕",
+    featuresTitle: "FITUR",
+    benefitsTitle: "KELEBIHAN"
+  },
+  en: {
+    loading: "LOADING ADAMZ STORE 8BP...",
+    selectRegion: "SELECT REGION / AREA",
+    indonesiaRegion: "INDONESIA (IDR Rp)",
+    globalRegion: "GLOBAL (USDT $)",
+    activeRegion: "Region",
+    changeBtn: "Change",
+    storeHeading: "8 BALL POOL MOD STORE",
+    subtitleChoose: "CHOOSE THE MOD YOU WANT TO BUY",
+    buyModBtn: "BUY MOD",
+    comingSoon: "COMING SOON",
+    selectOS: "SELECT OPERATING SYSTEM",
+    backBtn: "BACK",
+    changeOsBtn: "← Change OS",
+    chooseDuration: "02 / SELECT DURATION",
+    permanent: "PERMANENT",
+    lifetime: "LIFETIME",
+    buyNowBtn: "BUY NOW ↗",
+    paymentTitle: "CHOOSE PAYMENT METHOD",
+    engineLabel: "Engine",
+    durationLabel: "Duration",
+    totalLabel: "Total",
+    timerText: "Complete your payment within",
+    qrisTitle: "QRIS PAYMENT",
+    notFound: "not found.",
+    downloadQris: "⬇ DOWNLOAD QRIS",
+    danaTitle: "DANA PAYMENT",
+    danaNo: "DANA Number",
+    receiver: "Recipient Name",
+    copyDana: "COPY DANA NUMBER",
+    mandiriTitle: "MANDIRI BANK PAYMENT",
+    accNo: "Account No",
+    copyMandiri: "COPY ACCOUNT NUMBER",
+    binanceTitle: "BINANCE PAY PAYMENT",
+    copyBinance: "COPY BINANCE ID",
+    timeOut: "TIME EXPIRED.",
+    sessionEnded: "Your payment session has expired.",
+    noteTitle: "Note :",
+    noteDesc: "If you have paid, please click",
+    paidBtnText: "I HAVE COMPLETED PAYMENT",
+    noteDesc2: "then select one of the WA / TG admins",
+    backToStore: "BACK TO STORE",
+    trusted: "(100% TRUSTED)",
+    modFeatures: "MOD FEATURES",
+    videoCaption: "Video preview & feature details",
+    videoNotice: "🎥 Add an `.mp4` video file named",
+    videoNotice2: "to your web folder.",
+    closeBtn: "CLOSE ✕",
+    featuresTitle: "FEATURES",
+    benefitsTitle: "BENEFITS"
+  }
+};
+
+function changeLanguage(lang) {
+  currentLang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (translations[currentLang][key]) {
+      el.textContent = translations[currentLang][key];
+    }
+  });
+
+  document.getElementById('langID').classList.toggle('active', currentLang === 'id');
+  document.getElementById('langEN').classList.toggle('active', currentLang === 'en');
+}
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loaderOverlay').classList.add('fade-out');
+  }, 800);
+});
+
+function selectRegion(region){
+  currentRegion = region;
+  document.getElementById('stepRegion').style.display = 'none';
+  document.getElementById('mainStoreContent').style.display = 'block';
+  document.getElementById('activeRegionName').textContent = currentRegion === 'IDR' ? 'INDONESIA (IDR Rp)' : 'GLOBAL (USDT $)';
+  updateAllPricesDisplay();
+}
+
+function resetRegion(){
+  document.getElementById('mainStoreContent').style.display = 'none';
+  document.getElementById('stepRegion').style.display = 'block';
+  document.getElementById("osSelection").style.display = "none";
+  document.getElementById("plansPanel").style.display = "none";
+  document.getElementById("store").style.display = "none";
+  document.getElementById("modIntro").style.display = "block";
+  document.querySelectorAll('input[name="engine"]').forEach(input => input.checked = false);
+}
+
+function showOsSelection(){
+  document.getElementById('modIntro').style.display = 'none';
+  document.getElementById('osSelection').style.display = 'block';
+}
+
+function backToMainIntro(){
+  document.getElementById('osSelection').style.display = 'none';
+  document.getElementById('modIntro').style.display = 'block';
+}
+
+function selectOS(os){
+  currentOS = os;
+  document.getElementById('osSelection').style.display = 'none';
+  document.getElementById('store').style.display = 'block';
+  
+  const container = document.getElementById('engineOptionsContainer');
+  const titleEl = document.getElementById('storeSectionTitle');
+  
+  if(os === 'ANDROID'){
+    titleEl.textContent = currentLang === 'id' ? "PILIH MOD ANDROID" : "SELECT ANDROID MOD";
+    container.innerHTML = `
+      <div class="engine-option">
+        <input type="radio" name="engine" id="ninja" value="NINJA ENGINE" onchange="showPlans()">
+        <label for="ninja"><img src="ninja.jpg" class="mod-icon" alt="Ninja" onerror="this.src='8bp.png'"><span>NINJA ENGINE</span></label>
+        <button type="button" class="feature-button" onclick="showFeatures('ninja')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
+      </div>
+      <div class="engine-option">
+        <input type="radio" name="engine" id="samurai" value="SAMURAI ENGINE" onchange="showPlans()">
+        <label for="samurai"><img src="samurai.jpg" class="mod-icon" alt="Samurai" onerror="this.src='8bp.png'"><span>SAMURAI ENGINE</span></label>
+        <button type="button" class="feature-button" onclick="showFeatures('samurai')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
+      </div>
+      <div class="engine-option">
+        <input type="radio" name="engine" id="bolt" value="BOLT CLIENT" onchange="showPlans()">
+        <label for="bolt"><img src="bolt.jpg" class="mod-icon" alt="Bolt" onerror="this.src='8bp.png'"><span>BOLT CLIENT</span></label>
+        <button type="button" class="feature-button" onclick="showFeatures('bolt')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
+      </div>
+      <div class="engine-option">
+        <input type="radio" name="engine" id="nova" value="NOVA ENGGINE" onchange="showPlans()">
+        <label for="nova"><img src="nova.jpg" class="mod-icon" alt="Nova" onerror="this.src='8bp.png'"><span>NOVA ENGGINE</span></label>
+        <button type="button" class="feature-button" onclick="showFeatures('nova')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
+      </div>
+      <div class="engine-option">
+        <input type="radio" name="engine" id="kuro" value="KURO PANEL" onchange="showPlans()">
+        <label for="kuro"><img src="kuro.png" class="mod-icon" alt="Kuro" onerror="this.src='8bp.png'"><span>KURO PANEL</span></label>
+        <button type="button" class="feature-button" onclick="showFeatures('kuro')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
+      </div>
+      <div class="engine-option">
+        <input type="radio" name="engine" id="snake" value="SNAKE ENGGINE" onchange="showPlans()">
+        <label for="snake"><img src="snake.jpg" class="mod-icon" alt="Snake" onerror="this.src='8bp.png'"><span>SNAKE ENGGINE</span></label>
+        <button type="button" class="feature-button" onclick="showFeatures('snake')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
+      </div>
+    `;
+  } else {
+    titleEl.textContent = currentLang === 'id' ? "PILIH MOD IOS" : "SELECT IOS MOD";
+    container.innerHTML = `
+      <div class="engine-option">
+        <input type="radio" name="engine" id="mrios" value="MR IOS NHAT" onchange="showPlans()">
+        <label for="mrios"><img src="mrios.jpg" class="mod-icon" alt="MR IOS" onerror="this.src='8bp.png'"><span>MR IOS NHAT</span></label>
+        <button type="button" class="feature-button" onclick="showFeatures('mrios')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
+      </div>
+      <div class="engine-option">
+        <input type="radio" name="engine" id="zfios" value="ZF IOS" onchange="showPlans()">
+        <label for="zfios"><img src="zfios.jpg" class="mod-icon" alt="ZF IOS" onerror="this.src='8bp.png'"><span>ZF IOS</span></label>
+        <button type="button" class="feature-button" onclick="showFeatures('zfios')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
+      </div>
+    `;
+  }
+  document.getElementById("plansPanel").style.display = "none";
+  document.querySelectorAll('input[name="engine"]').forEach(input => input.checked = false);
+}
+
+function backToOsSelection(){
+  document.getElementById("store").style.display = "none";
+  document.getElementById("plansPanel").style.display = "none";
+  document.getElementById("osSelection").style.display = "block";
+}
+
+const engineFeatures = {
+ ninja: {
+  title: 'NINJA ENGINE',
+  video: 'ninja.mp4',
+  features: ['AUTO PLAY', 'AUTO QUEUE', 'LINE PREDICTION', 'HUMAN MODE', 'FAST MODE'],
+  benefits: ['ANTI BANNED 98%', 'ANTI LAWAN SESAMA CHEAT 80%', 'LIGA TETAP JALAN', 'ANTI BUG', 'AKURASI 100%', 'BISA LOGIN FB DAN GOOGLE', 'SEMUA HP BISA (ANDROID)']
+ },
+ samurai: {
+  title: 'SAMURAI ENGINE',
+  video: 'samurai.mp4',
+  features: ['AUTO PLAY', 'AUTO QUEUE', 'LINE PREDICTION', 'LINE SMOOTH', 'SKIN CUE', 'SKIN TABLE', 'FULL SKIN EFEK', 'MODE HUMAN', 'MODE FAST', 'GOLDEN SHOT AKURAT'],
+  benefits: ['ANTI BANNED 100%', 'ANTI SERVER CHEAT 95%', 'LIGA TETAP JALAN', 'ANTI BUG', 'SEMUA HP SUPPORT (ANDROID)', 'BISA LOGIN FB DAN GOOGLE', 'BISA MABAR SAMA TEMAN', 'PUSH COIN GAMPANG', '100% AKURASI']
+ },
+ bolt: {
+  title: 'BOLT CLIENT',
+  video: 'bolt.mp4',
+  features: ['AUTO PLAY', 'AUTO QQ', 'HUMAN SUPER', 'FAST MODE', 'LINE PREDIKSI', 'SUPER SMOOTH', 'SKIN LINE', 'SMART QQ'],
+  benefits: ['ANTI BANNED 100%', 'ANTI RESET LIGA', 'ANTI SERVER CHETO', 'SUPPORT LOGIN FB DAN GOOGLE', 'SUPPORT ALL DEVICE', 'BISA MABAR', 'ANTI BUG', '100% AKURASI']
+ },
+ nova: {
+  title: 'NOVA ENGGINE',
+  video: 'nova.mp4',
+  features: ['PREDICTION LINES (DASHED, FOCUS, FLOW, RAINBOW, PULSE, AURORA)', 'TARGET HIGHLIGHTS', 'BALL NUMBERS', 'KEEP LINES AFTER SHOT', 'AUTO PLAY & AUTO AIM', 'AUTO CALL POCKET', 'SOLVE THE BREAK', 'HUMAN SPIN', 'AUTO QUEUE & HUMAN-LIKE MAP PICKING', 'FAKE AVATAR & FAKE NAME', 'COSMETICS & SKINS'],
+  benefits: ['ANTI BANNED 100%', 'HIGH ACCURACY LINE PREDICTION', 'SMOOTH SHOT ASSISTANCE', 'SUPPORT LOGIN FB DAN GOOGLE', 'SUPPORT ALL ANDROID', 'BISA MABAR & PUSH RANK AMAN']
+ },
+ kuro: {
+  title: 'KURO PANEL',
+  video: 'kuro.mp4',
+  features: ['ULTIMATE PANEL MENU', 'AUTO WIN 100%', 'EXTENDED LINE PRO', 'ANTI BAN SYSTEM V2', 'BYPASS SECURITY', 'SPEED HACK SMOOTH'],
+  benefits: ['STABLE PERFORMANCE', 'SUPPORT ALL ANDROID', 'LOGIN AMAN (FB/GOOGLE)', 'UPDATE OTOMATIS', 'COCOK UNTUK PUSH RANK']
+ },
+ snake: {
+  title: 'SNAKE ENGGINE',
+  video: 'snake.mp4',
+  features: ['AUTO PLAY', 'AUTO QUEUE', 'LINE PREDICTION', 'LINE SMOOTH', 'MODE HUMAN', 'MODE FAST'],
+  benefits: ['ANTI BANNED 100%', 'ANTI SERVER CHEAT', 'LIGA TETAP JALAN', 'ANTI BUG', 'SEMUA HP SUPPORT (ANDROID)', 'BISA LOGIN FB DAN GOOGLE', '100% AKURASI']
+ },
+ mrios: {
+  title: 'MR IOS NHAT',
+  video: 'mrios.mp4',
+  features: ['IOS EXTENDED LINE', 'AUTO WIN FEATURE', 'ANTI BANNED IOS', 'SMOOTH PERFORMANCE', 'BYPASS JAILBREAK CHECK'],
+  benefits: ['SUPPORT IPHONE & IPAD', 'LIFETIME ACCESS', 'LOGIN AMAN (FB/APPLE/GOOGLE)', 'STABLE ON LATEST IOS']
+ },
+ zfios: {
+  title: 'ZF IOS',
+  video: 'zfios.mp4',
+  features: ['PRECISE LINE GUIDANCE', 'AUTO PLAY iOS', 'HIGH SECURITY BYPASS', 'SMOOTH INTERFACE'],
+  benefits: ['SUPPORT ALL IOS DEVICES', 'LIFETIME ACCESS', 'ANTI BAN SYSTEM', 'EASY INSTALLATION']
+ }
+};
+
+function updateAllPricesDisplay(){
+  document.querySelectorAll('.plan').forEach(planEl => {
+    const radio = planEl.querySelector('input[type="radio"]');
+    if(!radio || !radio.dataset.price) return;
+    const priceIdr = Number(radio.dataset.price);
+    const priceUsdt = Number(radio.dataset.usdt);
+    const priceContainer = planEl.querySelector('.price-container');
+    
+    if(currentRegion === 'USDT'){
+      priceContainer.innerHTML = `<span class="price-usdt dynamic-price">$${priceUsdt.toFixed(2)} USDT</span>`;
+    } else {
+      priceContainer.innerHTML = `<span class="price-idr dynamic-price">${formatRupiah(priceIdr)}</span>`;
+    }
+  });
+}
+
+function showFeatures(engine){
+ const data = engineFeatures[engine]; if(!data) return;
+ document.getElementById('featureTitle').textContent = data.title;
+ document.getElementById('featureCaption').textContent = currentLang === 'id' ? 'VIDEO PREVIEW DAN FITUR LENGKAP' : 'VIDEO PREVIEW & FULL FEATURES';
+ 
+ const videoEl = document.getElementById('featureVideo');
+ const sourceEl = document.getElementById('videoSource');
+ const videoBox = document.getElementById('featureVideoBox');
+ const placeholderEl = document.getElementById('videoPlaceholder');
+ const fileNameEl = document.getElementById('videoFileName');
+ 
+ fileNameEl.textContent = data.video;
+ sourceEl.src = data.video;
+ videoEl.load();
+ 
+ videoEl.onerror = () => { videoBox.style.display = 'none'; placeholderEl.style.display = 'block'; };
+ videoEl.onloadeddata = () => { videoBox.style.display = 'flex'; placeholderEl.style.display = 'none'; videoEl.play().catch(e => console.log(e)); };
+
+ const list=(items)=>items.map(item=>'<li>'+item+'</li>').join('');
+ document.getElementById('featureContent').innerHTML=`<section class="feature-group"><h3>${translations[currentLang].featuresTitle}</h3><ul class="feature-list">${list(data.features)}</ul></section><section class="feature-group"><h3>${translations[currentLang].benefitsTitle}</h3><ul class="feature-list">${list(data.benefits)}</ul></section>`;
+ 
+ document.getElementById('featureModal').classList.add('show');
+ document.body.style.overflow='hidden';
+}
+
+function closeFeatures(){
+ document.getElementById('featureVideo').pause();
+ document.getElementById('featureModal').classList.remove('show');
+ document.body.style.overflow='';
+}
+
+const TELEGRAM_URL = "https://t.me/Adamyourbae";
+const WA_URL = "https://wa.me/6285150944003";
+let timerInterval = null;
+let paymentDeadline = 0;
+let currentOrder = null;
+
+function formatRupiah(n){return new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n)}
+function formatUsd(n){return "$" + parseFloat(n).toFixed(2) + " USDT"}
+
+function showPlans(){
+ const engineInput = document.querySelector('input[name="engine"]:checked');
+ if(!engineInput) return;
+ const engine = engineInput.value;
+ document.getElementById("plansPanel").style.display="block";
+ 
+ const planIds = ["ninjaPlans", "samuraiPlans", "boltPlans", "novaPlans", "kuroPlans", "snakePlans", "mriosPlans", "zfiosPlans"];
+ planIds.forEach(id => document.getElementById(id).style.display = "none");
+ 
+ if(engine === "NINJA ENGINE") document.getElementById("ninjaPlans").style.display = "grid";
+ else if(engine === "SAMURAI ENGINE") document.getElementById("samuraiPlans").style.display = "grid";
+ else if(engine === "BOLT CLIENT") document.getElementById("boltPlans").style.display = "grid";
+ else if(engine === "NOVA ENGGINE") document.getElementById("novaPlans").style.display = "grid";
+ else if(engine === "KURO PANEL") document.getElementById("kuroPlans").style.display = "grid";
+ else if(engine === "SNAKE ENGGINE") document.getElementById("snakePlans").style.display = "grid";
+ else if(engine === "MR IOS NHAT") {
+   document.getElementById("mriosPlans").style.display = "grid";
+   document.getElementById("mriosPerm").checked = true;
+ }
+ else if(engine === "ZF IOS") {
+   document.getElementById("zfiosPlans").style.display = "grid";
+   document.getElementById("zfiosPerm").checked = true;
+ }
+ 
+ document.querySelectorAll('input[name="plan"]').forEach(input => {
+   if(input.id !== 'mriosPerm' && input.id !== 'zfiosPerm') input.checked = false;
+ });
+ updateAllPricesDisplay();
+}
+
+function setupPaymentMethodsUI(){
+  const container = document.getElementById('paymentMethodsContainer');
+  container.innerHTML = '';
+  
+  if(currentRegion === 'IDR'){
+    container.innerHTML = `
+      <button class="method-button active" id="methodQrisBtn" onclick="selectPaymentMethod('qris')">QRIS</button>
+      <button class="method-button" id="methodDanaBtn" onclick="selectPaymentMethod('dana')">DANA</button>
+      <button class="method-button" id="methodMandiriBtn" onclick="selectPaymentMethod('mandiri')">MANDIRI</button>
+    `;
+    container.style.gridTemplateColumns = 'repeat(3, 1fr)';
+  } else {
+    container.innerHTML = `
+      <button class="method-button active" id="methodBinanceBtn" onclick="selectPaymentMethod('binance')">BINANCE PAY</button>
+    `;
+    container.style.gridTemplateColumns = '1fr';
+  }
+}
+
+function selectPaymentMethod(method){
+  const methods = ['qris', 'dana', 'mandiri', 'binance'];
+  methods.forEach(name => {
+    const panel = document.getElementById(name+'Panel');
+    const btn = document.getElementById('method'+name.charAt(0).toUpperCase()+name.slice(1)+'Btn');
+    if(panel) panel.classList.toggle('active', name === method);
+    if(btn) btn.classList.toggle('active', name === method);
+  });
+  if(currentOrder) updateAdminLinks();
+}
+
+function showAdminButtons(){
+  document.getElementById('adminButtons').style.display = 'grid';
+  document.getElementById('paidButton').style.display = 'none';
+}
+
+function copyText(value){
+ if(navigator.clipboard && window.isSecureContext){
+  navigator.clipboard.writeText(value).then(()=>alert((currentLang === 'id' ? 'Berhasil disalin: ' : 'Copied successfully: ') + value)).catch(()=>prompt('Salin:',value));
+ }else{prompt('Salin:',value)}
+}
+
+function updateAdminLinks() {
+  if(!currentOrder) return;
+  const activeMethodBtn = document.querySelector('.method-button.active');
+  const methodText = activeMethodBtn ? activeMethodBtn.innerText : (currentRegion === 'IDR' ? "QRIS" : "BINANCE PAY");
+  
+  let messageText = "";
+  
+  if(currentRegion === 'IDR'){
+    const priceStr = formatRupiah(currentOrder.price);
+    messageText = `Halo Admin ADAMZ STORE (ID),\n\nSaya telah memesan:\n🎮 Engine: ${currentOrder.engine}\n⏳ Durasi: ${currentOrder.plan}\n💳 Metode: ${methodText}\n💰 Total: ${priceStr}\n\nBerikut bukti transaksinya. Terima kasih!`;
+  } else {
+    const priceStr = formatUsd(currentOrder.usdtPrice);
+    messageText = `Hello Admin ADAMZ STORE (USDT),\n\nI have ordered:\n🎮 Engine: ${currentOrder.engine}\n⏳ Duration: ${currentOrder.plan}\n💳 Method: ${methodText}\n💰 Total: ${priceStr}\n\nHere is my payment proof. Thank you!`;
+  }
+
+  const encodedMsg = encodeURIComponent(messageText);
+  document.getElementById("waLink").href = WA_URL + "?text=" + encodedMsg;
+  document.getElementById("tgLink").href = TELEGRAM_URL + "?text=" + encodedMsg;
+}
+
+function buyProduct(){
+ const engine=document.querySelector('input[name="engine"]:checked');
+ const selected=document.querySelector('input[name="plan"]:checked');
+ if(!engine){alert(currentLang === 'id' ? "Silakan pilih engine terlebih dahulu." : "Please select an engine first.");return}
+ if(!selected){alert(currentLang === 'id' ? "Silakan pilih durasi paket terlebih dahulu." : "Please select a duration plan first.");return}
+ 
+ currentOrder={ 
+   engine: engine.value, 
+   plan: selected.value, 
+   price: Number(selected.dataset.price), 
+   usdtPrice: Number(selected.dataset.usdt) 
+ };
+ document.getElementById("selectedProduct").textContent = currentOrder.engine;
+ document.getElementById("selectedPlan").textContent = currentOrder.plan;
+ document.getElementById("selectedPrice").textContent = currentRegion === 'USDT' ? formatUsd(currentOrder.usdtPrice) : formatRupiah(currentOrder.price);
+ 
+ document.getElementById("store").style.display = "none";
+ document.getElementById("payment").style.display = "block";
+ 
+ setupPaymentMethodsUI();
+ selectPaymentMethod(currentRegion === 'IDR' ? 'qris' : 'binance');
+ updateAdminLinks();
+
+ paymentDeadline = Date.now() + 300000;
+ clearInterval(timerInterval);
+ updateTimer();
+ timerInterval = setInterval(updateTimer, 1000);
+}
+
+function updateTimer(){
+ const remaining = paymentDeadline - Date.now();
+ if(remaining <= 0){clearInterval(timerInterval);document.getElementById("expiredMessage").style.display="block";return;}
+ const mins = Math.floor(remaining/60000);
+ const secs = Math.floor((remaining%60000)/1000);
+ document.getElementById("countdown").textContent = String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
+}
+
+function backToStore(){
+ clearInterval(timerInterval);
+ document.getElementById("payment").style.display = "none";
+ document.getElementById("store").style.display = "block";
+}
+
+const buyerNames = ["Rizky***", "Dimas***", "Fajar***", "Aldi***", "Bayu***", "Yoga***", "Reza***", "Arief***", "Kevin***", "Agung***"];
+const toastEngines = ["NINJA ENGINE", "SAMURAI ENGINE", "BOLT CLIENT", "MR IOS NHAT", "ZF IOS"];
+const toastPlans = ["7 DAY", "15 DAY", "30 DAY", "LIFETIME"];
+
+function showPurchaseToast(){
+  const container = document.getElementById('toastContainer');
+  if(!container) return;
+  const toast = document.createElement('div');
+  toast.className = 'purchase-toast';
+  const actionText = currentLang === 'id' ? 'baru saja membeli' : 'just purchased';
+  toast.innerHTML = `<div class="toast-icon">🛒</div><div class="toast-content"><strong>${buyerNames[Math.floor(Math.random()*buyerNames.length)]} ${actionText}</strong>${toastEngines[Math.floor(Math.random()*toastEngines.length)]} (${toastPlans[Math.floor(Math.random()*toastPlans.length)]})</div>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.classList.add('show'), 100);
+  setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 4000);
+}
+setInterval(showPurchaseToast, 10000);
+setTimeout(showPurchaseToast, 3000);
+
+(function initRandomLightning(){
+ const zone=document.getElementById('lightningZone');
+ if(!zone) return;
+ const makeBolt=(side)=>{
+   const el=document.createElement('div'); el.className='lightning-bolt';
+   const left=side==='left' ? (4+Math.random()*25) : (68+Math.random()*25);
+   const flip=Math.random()>.5?'scaleX(-1)':'';
+   el.style.left=left+'%'; el.style.transform=flip;
+   const bend=35+Math.round(Math.random()*45), split=70+Math.round(Math.random()*35);
+   el.innerHTML=`<svg viewBox="0 0 120 260" preserveAspectRatio="none"><path d="M${bend} 0 L${bend+20} 42 L${bend-5} 72 L${bend+28} 105 L${bend+4} 142 L${bend+38} 178 L${bend+20} 220 L${bend+43} 260"/><path class="branch" d="M${bend+18} 42 L${bend+48} 60 L${bend+37} 83 M${bend+4} 142 L${bend-20} 163 L${bend-30} 190 M${bend+38} 178 L${bend+65} 193 L${bend+76} 218"/></svg>`;
+   zone.appendChild(el); return el;
+ };
+ const strike=()=>{
+   const bolt=makeBolt(Math.random()<.5?'left':'right');
+   requestAnimationFrame(()=>bolt.classList.add('active'));
+   setTimeout(()=>{bolt.remove()},1450);
+   if(Math.random()<.28){setTimeout(()=>{const second=makeBolt(Math.random()<.5?'left':'right');requestAnimationFrame(()=>second.classList.add('active'));setTimeout(()=>second.remove(),1450)},260+Math.random()*420)}
+   setTimeout(strike,2200+Math.random()*3600);
+ };
+ setTimeout(strike,900+Math.random()*1700);
+})();
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('langID').addEventListener('click', () => changeLanguage('id'));
+  document.getElementById('langEN').addEventListener('click', () => changeLanguage('en'));
+});
+</script>
+</body>
+</html>
