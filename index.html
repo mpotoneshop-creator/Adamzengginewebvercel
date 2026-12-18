@@ -89,6 +89,7 @@ h1{text-align:center;font-size:18px;letter-spacing:2px;color:#e2e8f0;margin-bott
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .plans.single-plan{grid-template-columns:1fr; max-width:220px; margin:0 auto}
 .plan{position:relative}.plan input{position:absolute;opacity:0}
+.plan:nth-child(odd):last-child{grid-column:1 / -1}
 .plan label{display:block;padding:12px 6px;text-align:center;background:#12071d;border:1px solid #3b185e;border-radius:10px;cursor:pointer;min-height:82px;transition:.2s}
 .plan label:hover{border-color:var(--accent-purple);transform:translateY(-1px)}
 .plan input:checked+label{border:1px solid #a78bfa;background:linear-gradient(140deg,rgba(139,92,246,.3),rgba(220,38,38,.15));box-shadow:0 0 16px rgba(139,92,246,0.5)}
@@ -337,6 +338,15 @@ h1{text-align:center;font-size:18px;letter-spacing:2px;color:#e2e8f0;margin-bott
           <div class="plan"><input type="radio" name="plan" id="bolt15" value="15 DAY" data-price="100000" data-usdt="9.00"><label for="bolt15"><span class="plan-name">15 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp100.000</span></div></label></div>
           <div class="plan"><input type="radio" name="plan" id="bolt30" value="30 DAY" data-price="130000" data-usdt="11.50"><label for="bolt30"><span class="plan-name">30 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp130.000</span></div></label></div>
           <div class="plan"><input type="radio" name="plan" id="boltPerm" value="PERMANENT" data-price="200000" data-usdt="20.00"><label for="boltPerm"><span class="plan-name" data-i18n="permanent">PERMANENT</span><div class="price-container"><span class="price-idr dynamic-price">Rp200.000</span></div></label></div>
+        </div>
+
+        <!-- Aim King Plans (APK Android) -->
+        <div id="aimkingPlans" class="plans" style="display:none">
+          <div class="plan"><input type="radio" name="plan" id="aimking7" value="7 DAY" data-price="75000" data-usdt="6.50"><label for="aimking7"><span class="plan-name">7 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp75.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="aimking15" value="15 DAY" data-price="135000" data-usdt="11.50"><label for="aimking15"><span class="plan-name">15 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp135.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="aimking30" value="30 DAY" data-price="210000" data-usdt="18.00"><label for="aimking30"><span class="plan-name">30 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp210.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="aimking90" value="90 DAY" data-price="300000" data-usdt="25.00"><label for="aimking90"><span class="plan-name">90 DAY</span><div class="price-container"><span class="price-idr dynamic-price">Rp300.000</span></div></label></div>
+          <div class="plan"><input type="radio" name="plan" id="aimkingPerm" value="PERMANENT" data-price="500000" data-usdt="40.00"><label for="aimkingPerm"><span class="plan-name" data-i18n="permanent">PERMANENT</span><div class="price-container"><span class="price-idr dynamic-price">Rp500.000</span></div></label></div>
         </div>
 
         <!-- Ninja Enggine iOS Plans -->
@@ -644,6 +654,11 @@ function selectOS(os){
         <label for="bolt"><img src="bolt.jpg" class="mod-icon" alt="Bolt Client" onerror="this.src='8bp.png'"><span>BOLT CLIENT</span></label>
         <button type="button" class="feature-button" onclick="showFeatures('bolt')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
       </div>
+      <div class="engine-option">
+        <input type="radio" name="engine" id="aimking" value="AIM KING" onchange="showPlans()">
+        <label for="aimking"><img src="aimking.jpg" class="mod-icon" alt="Aim King" onerror="this.src='8bp.png'"><span>AIM KING</span></label>
+        <button type="button" class="feature-button" onclick="showFeatures('aimking')">${currentLang === 'id' ? 'LIHAT FITUR' : 'VIEW FEATURES'}</button>
+      </div>
     `;
   } else {
     titleEl.textContent = currentLang === 'id' ? "PILIH MOD IOS" : "SELECT IOS MOD";
@@ -701,6 +716,12 @@ const engineFeatures = {
   video: 'bolt.mp4',
   features: ['AUTO PLAY', 'AUTO QUEUE', 'LINE PREDICTION', 'LINE SMOOTH', 'HUMAN MODE', 'FAST MODE'],
   benefits: ['ANTI BANNED 98%', 'ANTI SERVER CHEAT', 'LIGA TETAP JALAN', 'ANTI BUG', 'SEMUA HP SUPPORT (ANDROID)', 'BISA LOGIN FB DAN GOOGLE', '100% AKURASI']
+ },
+ aimking: {
+  title: 'AIM KING',
+  video: 'aimking.mp4',
+  features: ['AUTO PLAY', 'AUTO QUEUE', 'LINE PREDICTION PRO', 'AUTO AIM & POCKET', 'MODE HUMAN', 'MODE FAST', 'GOLDEN SHOT AKURAT'],
+  benefits: ['ANTI BANNED 100%', 'ANTI SERVER CHEAT', 'LIGA TETAP JALAN', 'ANTI BUG', 'SEMUA HP SUPPORT (ANDROID)', 'BISA LOGIN FB DAN GOOGLE', '100% AKURASI']
  },
  ninjaios: {
   title: 'NINJA ENGGINE IOS',
@@ -772,7 +793,7 @@ function showPlans(){
  const engine = engineInput.value;
  document.getElementById("plansPanel").style.display="block";
  
- const planIds = ["ninjaPlans", "samuraiPlans", "adamzengginePlans", "kuroPlans", "snakePlans", "boltPlans", "ninjaiosPlans"];
+ const planIds = ["ninjaPlans", "samuraiPlans", "adamzengginePlans", "kuroPlans", "snakePlans", "boltPlans", "aimkingPlans", "ninjaiosPlans"];
  planIds.forEach(id => document.getElementById(id).style.display = "none");
  
  if(engine === "NINJA ENGINE") document.getElementById("ninjaPlans").style.display = "grid";
@@ -781,6 +802,7 @@ function showPlans(){
  else if(engine === "KURO PANEL") document.getElementById("kuroPlans").style.display = "grid";
  else if(engine === "SNAKE ENGGINE") document.getElementById("snakePlans").style.display = "grid";
  else if(engine === "BOLT CLIENT") document.getElementById("boltPlans").style.display = "grid";
+ else if(engine === "AIM KING") document.getElementById("aimkingPlans").style.display = "grid";
  else if(engine === "NINJA ENGGINE IOS") document.getElementById("ninjaiosPlans").style.display = "grid";
  
  document.querySelectorAll('input[name="plan"]').forEach(input => input.checked = false);
@@ -892,8 +914,8 @@ function backToStore(){
 }
 
 const buyerNames = ["Rizky***", "Dimas***", "Fajar***", "Aldi***", "Bayu***", "Yoga***", "Reza***", "Arief***", "Kevin***", "Agung***"];
-const toastEngines = ["NINJA ENGINE", "SAMURAI ENGINE", "ADAMZENGGINE", "KURO PANEL", "SNAKE ENGGINE", "BOLT CLIENT", "NINJA ENGGINE IOS"];
-const toastPlans = ["7 DAY", "15 DAY", "30 DAY", "PERMANENT"];
+const toastEngines = ["NINJA ENGINE", "SAMURAI ENGINE", "ADAMZENGGINE", "KURO PANEL", "SNAKE ENGGINE", "BOLT CLIENT", "AIM KING", "NINJA ENGGINE IOS"];
+const toastPlans = ["7 DAY", "15 DAY", "30 DAY", "90 DAY", "PERMANENT"];
 
 function showPurchaseToast(){
   const container = document.getElementById('toastContainer');
